@@ -46,7 +46,33 @@ def generate_port_scan_event(count = 6):
     # Generate port scanning events from one source ip
     ip = random.choice(External_IPs)
     events = []
-    ports = random.sample(range(0, 65535), count)
+    # Realistic targets
+    protocols = ['TCP', 'UDP']
+    common_tcp_ports = [7, 21, 22, 23, 25, 53, 80, 88, 110, 143, 443, 445, 465, 3389, 8080]
+    common_udp_ports = [7, 23, 53, 67, 88, 110, 443, 445, 500, 514, 587]
+
+    selected_protocol = random.choice(protocols)
+    # Realistic port list based on protocol
+    if selected_protocol == 'TCP':
+        scanned_ports = random.sample(common_tcp_ports, random(4,6))
+        while len(scanned_ports) < count:
+            random_ports = random.sample(1024, 65535)
+            if random_ports not in scanned_ports:
+                scanned_ports+=random_ports
+            else: scanned_ports.append(random.choice(1024,65535))
+            # Work on finishing logic to handle matching ports
+
+            
+
+
+    # ports = random.sample(range(0, 65535), count)
     # for port in ports:
-        # continue with generating "count" port scan events
+    #     events.append{
+    #         'timestamp': datetime.now().isoformat(),
+    #          'source_ip': ip,
+    #          'event_type': 'port_scan',
+    #          'username': 'unknown',
+    #          'message': f'Connection attempt from {ip} to port {port}'
+
+    #     }
 
