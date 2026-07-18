@@ -12,9 +12,9 @@ Internal_IPs = ['10.0.1.30', '10.0.1.31', '10.0.1.32', '10.0.1.33']
 External_IPs = ['203.12.5.6', '192.168.1.101', '192.0.2.99', '185.220.101.5']
 
 def generate_normal_event():
-    event_types = [('ssh_success', 'Accepted publickey for {user} from {ip} on port 22'), 
-                   ('sudo_command', '{user} : TTY=pts/o ; PWD=/home/{user} ; COMMAND=/bin/ls'),
-                   ('file_access', '{user} accessed file /var/log/syslog from {ip}')]
+    event_types = [('ssh_success', f'Accepted publickey for {user} from {ip} on port 22'), 
+                   ('sudo_command', f'{user} : TTY=pts/o ; PWD=/home/{user} ; COMMAND=/bin/ls'),
+                   ('file_access', f'{user} accessed file /var/log/syslog from {ip}')]
     
     event_type, frame = random.choice(event_types)
     user = random.choice(legitimate_users)
@@ -32,11 +32,12 @@ def generate_brute_force_event(count = 8):
     ip = random.choice(External_IPs)
     events = []
     for i in range(count):
-        events.apped({'timestamp': datetime.now().isoformat(),
+        events.append({'timestamp': datetime.now().isoformat(),
                       'event_type': 'ssh_failed',
                       'username': user,
                       'source_ip': ip,
-                      'message': f'failed password for {user} from {ip} on port 22 ssh2'})
+                      'message': f'failed password for {user} from {ip} on port 22 ssh2',
+                      })
         # simulate small delay in between attempts
         time.sleep(0.1)
 
@@ -59,20 +60,52 @@ def generate_port_scan_event(count = 6):
             random_ports = random.sample(1024, 65535)
             if random_ports not in scanned_ports:
                 scanned_ports+=random_ports
-            else: scanned_ports.append(random.choice(1024,65535))
-            # Work on finishing logic to handle matching ports
+            else:
+                scanned_ports.append(random.choice(1024,65535))
+    # UDP traffic
+    else:
+        scanned_ports = random.sample(common_udp_ports, count)
 
-            
+    # Generate event logs
+    for port in scanned_ports:
+        events.append({'timestamp': datetime.now().isoformat(),
+                       'event_type': 'port_scan',
+                       'source_ip': ip,
+                       'username': common_usernames,
+                       'message': f'Attempted Connection from {ip} to {selected_protocol} port {port} (status: CLOSED)',
+                       })
+    return events
 
+def generate_privilege_escalation_event():
+    # Failed then succesful logins and access to sudo command
+    ip = random.choice(External_IPs)
+    user = common_usernames
+    events = []
+    # inital bruteforce attempts
+    for i in range(5):
+        events.append({
+            'timestamp': datetime.now().isoformat(),
+            'source_ip': ip,
+            'event_type': 'failed_ssh_login',
+            'username': user,
+            'message': f'Failed password for {user} from {ip} port 22 ssh2'
+        })
+    # succesful breach
+    events.append({
+        'timestamp': datetime.now().isoformat(),
+        'source_ip': ip,
+        'event_type': 'succesful_ssh_login',
+        'username': user,
+        'message': f'Succesful login for {user} from {ip} port 22 ssh2'
+    })
+    # Privilege escalation to root
+    events.append({
+        'timestamp': datetime.now().isoformat(),
+        "source_ip": ip,
+        "event_type": "sudo_command",
+        "username": user,
+        "message": f"{user} : TTY=pts/1 ; PWD=/root ; COMMAND=/bin/bash"
+    })
+    return events
 
-    # ports = random.sample(range(0, 65535), count)
-    # for port in ports:
-    #     events.append{
-    #         'timestamp': datetime.now().isoformat(),
-    #          'source_ip': ip,
-    #          'event_type': 'port_scan',
-    #          'username': 'unknown',
-    #          'message': f'Connection attempt from {ip} to port {port}'
-
-    #     }
 
