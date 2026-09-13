@@ -12,13 +12,12 @@ Internal_IPs = ['10.0.1.30', '10.0.1.31', '10.0.1.32', '10.0.1.33']
 External_IPs = ['203.12.5.6', '192.168.1.101', '192.0.2.99', '185.220.101.5']
 
 def generate_normal_event():
+    user = random.choice(legitimate_users)
+    ip = random.choice(Internal_IPs)
     event_types = [('ssh_success', f'Accepted publickey for {user} from {ip} on port 22'), 
                    ('sudo_command', f'{user} : TTY=pts/o ; PWD=/home/{user} ; COMMAND=/bin/ls'),
                    ('file_access', f'{user} accessed file /var/log/syslog from {ip}')]
-    
     event_type, frame = random.choice(event_types)
-    user = random.choice(legitimate_users)
-    ip = random.choice(Internal_IPs)
     # Return a formatted log entry
     return {'timestamp': datetime.now().isoformat(),
             'event_type': event_type,
@@ -27,7 +26,7 @@ def generate_normal_event():
             'message': frame.format(user=user, ip=ip) 
             }
 
-def generate_brute_force_event(count = 8):
+def generate_brute_force_events(count = 8):
     user = random.choice(common_usernames)
     ip = random.choice(External_IPs)
     events = []
@@ -79,7 +78,7 @@ def generate_port_scan_event(count = 6):
 def generate_privilege_escalation_event():
     # Failed then succesful logins and access to sudo command
     ip = random.choice(External_IPs)
-    user = common_usernames
+    user = random.choice(common_usernames)
     events = []
     # inital bruteforce attempts
     for i in range(5):
@@ -107,5 +106,20 @@ def generate_privilege_escalation_event():
         "message": f"{user} : TTY=pts/1 ; PWD=/root ; COMMAND=/bin/bash"
     })
     return events
+
+def event_stream(attack_probability=0.3):
+    # Mix normal and malicious events
+    while True:
+        if random.random() < attack_probability:
+            # malicious event
+            attack = random.choice([generate_brute_force_events, generate_port_scan_event, generate_privilege_escalation_event])
+            for event in attack():
+                yield event
+                time.sleep(random.uniform(0.1, 0.))
+        else:
+            # normal event
+            yield generate_normal_event()
+            time.sleep(random.uniform(0.2, 0.5))
+
 
 
