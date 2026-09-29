@@ -32,5 +32,13 @@ class DetectionEngine:
             alerts.append(alert)
         return alerts
 
+    def check_brute_force_events(self, event):
+    # trigger on failed ssh logins
+    if event["event_type"] =! "ssh_failed"
+        return none
+    ip = event["source_ip"]
+
+
+
 
 
